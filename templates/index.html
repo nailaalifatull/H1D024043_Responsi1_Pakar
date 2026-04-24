@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pakar Diagnosis Kelelahan</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="diagnostic-container">
+    <h2 class="title">Ruang Pemulihan 🌿</h2>
+    <p class="subtitle">Sistem Pakar Diagnosis Tingkat Kelelahan</p>
+
+    {% if not result or result.error %}
+        <div class="card form-card">
+            
+            <div class="progress-info">
+                <p>Pertanyaan <span id="current-step-text">1</span> dari {{ symptoms|length }}</p>
+                <div class="progress-bar-bg mb-20">
+                    <div class="progress-bar-fill" id="slide-progress" style="width: 5%; background-color: #FFAFCC;"></div>
+                </div>
+            </div>
+
+            <p class="instruction">Apakah Anda merasakan gejala ini akhir-akhir ini?</p>
+            
+            <form action="/" method="POST" id="diagnosis-form">
+                
+                <div class="slides-wrapper">
+                    {% for symptom in symptoms %}
+                    <div class="slide" id="slide-{{ loop.index0 }}" style="display: {% if loop.index0 == 0 %}block{% else %}none{% endif %};">
+                        
+                        <label class="symptom-card single-slide-card">
+                            <input type="checkbox" name="symptoms" value="{{ symptom.id }}" class="hidden-checkbox"
+                                   {% if symptom.id in selected %}checked{% endif %}>
+                            <div class="card-content">
+                                <div class="symptom-icon">{{ symptom.icon }}</div>
+                                <div class="symptom-label">{{ symptom.label }}</div>
+                                <div class="category-badge {{ symptom.category|lower }}">{{ symptom.category }}</div>
+                            </div>
+                        </label>
+                        
+                        <p class="helper-text">*Klik kartu di atas jika YA, biarkan jika TIDAK</p>
+
+                        <div class="slide-navigation">
+                            {% if loop.index0 > 0 %}
+                                <button type="button" class="btn-secondary nav-btn" onclick="prevSlide({{ loop.index0 }})">Kembali</button>
+                            {% endif %}
+                            
+                            {% if loop.index0 == symptoms|length - 1 %}
+                                <button type="submit" class="btn-primary nav-btn">Lihat Hasil</button>
+                            {% else %}
+                                <button type="button" class="btn-primary nav-btn" onclick="nextSlide({{ loop.index0 }})">Selanjutnya</button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if result and result.error %}
+                    <div class="error-message" style="margin-top: 20px;">{{ result.message }}</div>
+                {% endif %}
+            </form>
+        </div>
+
+        <script>
+            const totalSlides = {{ symptoms|length }};
+            
+            function updateProgress(currentIndex) {
+                document.getElementById('current-step-text').innerText = currentIndex + 1;
+                const percentage = ((currentIndex + 1) / totalSlides) * 100;
+                document.getElementById('slide-progress').style.width = percentage + '%';
+            }
+
+            function nextSlide(currentIndex) {
+                document.getElementById('slide-' + currentIndex).style.display = 'none';
+                document.getElementById('slide-' + (currentIndex + 1)).style.display = 'block';
+                updateProgress(currentIndex + 1);
+            }
+
+            function prevSlide(currentIndex) {
+                document.getElementById('slide-' + currentIndex).style.display = 'none';
+                document.getElementById('slide-' + (currentIndex - 1)).style.display = 'block';
+                updateProgress(currentIndex - 1);
+            }
+        </script>
+
+    {% else %}
+        <div class="card result-card">
+            <div class="result-header">
+                <span class="result-icon">{{ result.icon }}</span>
+                <h3>{{ result.level }}</h3>
+            </div>
+
+            <div class="risk-meter-container">
+                <p>Risk Meter</p>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill"
+                         style="width: {{ result.riskScore }}%; background-color: {{ result.color }};">
+                    </div>
+                </div>
+            </div>
+
+            <div class="recommendations">
+                <h4>Rekomendasi Pemulihan:</h4>
+                <ul>
+                    {% for rec in result.recommendations %}
+                        <li>{{ rec }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <a href="/reset" class="btn-secondary" style="display: block; text-decoration: none;">
+                Lakukan Diagnosis Ulang
+            </a>
+        </div>
+    {% endif %}
+
+</div>
+
+</body>
+</html>
